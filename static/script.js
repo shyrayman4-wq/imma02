@@ -1,4 +1,5 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const API_BASE = window.API_BASE || '';
     // --- Elements ---
     const chatBox = document.getElementById('chat-box');
     const userInput = document.getElementById('user-input');
@@ -83,7 +84,7 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!content) return;
 
             try {
-                const res = await fetch('/hope/add', {
+                const res = await fetch(`${API_BASE}/hope/add`, {
                     method: 'POST',
                     body: JSON.stringify({ user_id: userId, content: content })
                 });
@@ -108,7 +109,7 @@ document.addEventListener('DOMContentLoaded', () => {
             setTimeout(async () => {
                 jar.classList.remove('shaking');
                 try {
-                    const res = await fetch(`/hope/shake?user_id=${userId}`);
+                    const res = await fetch(`${API_BASE}/hope/shake?user_id=${userId}`);
                     const data = await res.json();
                     if (data.status === 'ok' && data.note) {
                         noteContent.innerText = data.note.content;
@@ -375,7 +376,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (dailyQuoteBtn) {
         dailyQuoteBtn.addEventListener('click', async () => {
             try {
-                const res = await fetch('/daily_quote');
+                const res = await fetch(`${API_BASE}/daily_quote`);
                 const data = await res.json();
                 showModal(data.quote || "كن لطيفاً مع نفسك.");
             } catch (e) {
@@ -519,7 +520,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function createUser() {
         // Create a guest user automatically
         try {
-            const res = await fetch('/user/create', {
+            const res = await fetch(`${API_BASE}/user/create`, {
                 method: 'POST',
                 body: JSON.stringify({ username: 'زائر' })
             });
@@ -537,7 +538,7 @@ document.addEventListener('DOMContentLoaded', () => {
     async function loadUserData() {
         if (!userId) return;
         try {
-            const res = await fetch(`/user/data?user_id=${userId}`);
+            const res = await fetch(`${API_BASE}/user/data?user_id=${userId}`);
             const data = await res.json();
             if (data.status === 'ok' && data.user) {
                 document.getElementById('username-display').innerText = data.user.username;
@@ -613,7 +614,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 });
 
                 try {
-                    await fetch('/rate_interaction', {
+                    await fetch(`${API_BASE}/rate_interaction`, {
                         method: 'POST',
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({
@@ -942,7 +943,7 @@ document.addEventListener('DOMContentLoaded', () => {
         chatBox.scrollTop = chatBox.scrollHeight;
 
         try {
-            const response = await fetch('/chat', {
+            const response = await fetch(`${API_BASE}/chat`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
@@ -1018,7 +1019,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
             // Call Backend for Transmutation
             try {
-                const res = await fetch('/transmute', {
+                const res = await fetch(`${API_BASE}/transmute`, {
                     method: 'POST',
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ worry: worry, user_id: userId })
@@ -1125,7 +1126,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (list.childElementCount > 1) return; // Already loaded (assuming spinner is 1)
         
         try {
-            const res = await fetch('/exercises');
+            const res = await fetch(`${API_BASE}/exercises`);
             const data = await res.json();
             list.innerHTML = '';
             
@@ -1153,7 +1154,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (list.childElementCount > 0) return;
         
         try {
-            const res = await fetch('/resources');
+            const res = await fetch(`${API_BASE}/resources`);
             const data = await res.json();
             
             // Assuming resources is a dict/object based on your python code
@@ -1189,7 +1190,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!userId) return;
         
         try {
-            const res = await fetch(`/progress?user_id=${userId}`);
+            const res = await fetch(`${API_BASE}/progress?user_id=${userId}`);
             const data = await res.json();
             list.innerHTML = '';
             if (data.records && data.records.length > 0) {

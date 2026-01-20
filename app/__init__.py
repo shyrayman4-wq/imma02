@@ -2,6 +2,7 @@ import logging
 from flask import Flask, jsonify
 from dotenv import load_dotenv
 import os
+from flask_cors import CORS
 
 # Load environment variables
 load_dotenv()
@@ -23,6 +24,8 @@ def create_app():
         TESTING=False,
         TRAP_HTTP_EXCEPTIONS=True
     )
+    origins = os.getenv("CORS_ORIGINS", "*")
+    CORS(app, resources={r"/*": {"origins": origins}})
 
     with app.app_context():
         # Register blueprints

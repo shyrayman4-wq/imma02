@@ -10,7 +10,7 @@ def get_analyzer():
         return ml.AdvancedSentimentAnalyzer()
     except Exception:
         class Fallback:
-            def analyze(self, text):
+            def analyze(self, text, context=None):
                 return "أنا هنا لأدعمك. فلنحدد شعورك ونقترح خطوة عملية مناسبة."
         return Fallback()
 
@@ -34,12 +34,13 @@ def status():
 def chat():
     data = request.get_json(silent=True) or {}
     user_text = data.get('message', '')
+    context = data.get('context', [])
 
     if not user_text:
         return jsonify({"status": "error", "message": "الرسالة فارغة"}), 400
 
     try:
-        response_text = get_analyzer().analyze(user_text)
+        response_text = get_analyzer().analyze(user_text, context)
         
         entry = services.save_interaction(user_text, response_text, None)
         

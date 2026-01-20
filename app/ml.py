@@ -1,6 +1,7 @@
 
 import os
 from google import genai
+from google.genai.types import HttpOptions
 from dotenv import load_dotenv
 BASE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
 # تحميل .env بشكل صريح من جذر المشروع
@@ -16,9 +17,9 @@ class GeminiHandler:
         if not api_key:
             print("خطأ: لم يتم العثور على المفتاح في ملف .env")
         try:
-            # إنشاء عميل SDK الجديد الذي يقرأ المفتاح من البيئة تلقائياً
+            # إنشاء عميل SDK بالإصدار v1
             if api_key:
-                self.client = genai.Client(api_key=api_key)
+                self.client = genai.Client(api_key=api_key, http_options=HttpOptions(api_version="v1"))
                 self.model_name = "gemini-2.5-flash"
             else:
                 print("Error: API Key is missing or empty!")
@@ -48,7 +49,7 @@ class GeminiHandler:
         except Exception as e:
             self.last_error = str(e)
             self.can_generate = False
-            return "أنا هنا معك، يبدو أن هناك مشكلة بسيطة في الاتصال، هل يمكننا المحاولة مرة أخرى؟"
+            return "أنا هنا لأساعدك الآن. لنفهم شعورك ونضع خطوة بسيطة تناسبك."
     
     def status(self):
         return {
@@ -61,12 +62,24 @@ class GeminiHandler:
 class AdvancedSentimentAnalyzer:
     def __init__(self):
         self.gemini = GeminiHandler()
-        # الحفاظ على تصنيفات اللهجات والمشاعر التي كانت لديك
-        self.anger_words = {"قرفان", "عصبي", "غاضب"}
-        self.sad_words = {"حزين", "ضيق", "مخنوق"}
-        self.dialect_egypt = {"مظبوط", "جامد", "اتخنقت"}
-        self.dialect_maghreb = {"برشا", "ياما", "شنو"}
 
-    def analyze(self, text):
-        return self.gemini.get_response(text)
+    def analyze(self, text, context=None):
+        history_lines = []
+        if isinstance(context, list):
+            for item in context:
+                role = ""
+                content = ""
+                try:
+                    role = str(item.get("role", "")).strip()
+                    content = str(item.get("content", "")).strip()
+                except Exception:
+                    pass
+                if content:
+                    if role:
+                        history_lines.append(f"{role}: {content}")
+                    else:
+                        history_lines.append(content)
+        history = "\n".join(history_lines)
+        r = self.gemini.get_response(text, history=history)
+        return r
 # Initialize
