@@ -810,17 +810,14 @@ document.addEventListener('DOMContentLoaded', () => {
             if (!this.ctx) return;
             const osc = this.ctx.createOscillator();
             const gain = this.ctx.createGain();
-            osc.frequency.setValueAtTime(400 + Math.random() * 200, this.ctx.currentTime);
-            osc.type = 'sine';
-            
-            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
-            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
-            
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(280 + Math.random() * 40, this.ctx.currentTime);
+            gain.gain.setValueAtTime(0.06, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.12);
             osc.connect(gain);
             gain.connect(this.masterGain);
-            
             osc.start();
-            osc.stop(this.ctx.currentTime + 0.15);
+            osc.stop(this.ctx.currentTime + 0.12);
         }
     }
 
@@ -926,6 +923,10 @@ document.addEventListener('DOMContentLoaded', () => {
     async function sendMessage() {
         const text = userInput.value.trim();
         if (!text) return;
+
+        try {
+            if (typeof soundEngine !== 'undefined') soundEngine.playPop();
+        } catch(e) {}
 
         addMessage(text, 'user');
         chatHistory.push({ role: 'user', content: text });
