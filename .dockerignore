@@ -1,0 +1,12 @@
+__pycache__/
+.venv/
+venv/
+.git/
+.gitignore
+*.pyc
+*.pyo
+*.pyd
+*.swp
+*.tmp
+node_modules/
+.env

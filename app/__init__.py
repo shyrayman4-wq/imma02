@@ -1,5 +1,10 @@
 import logging
-from flask import Flask
+from flask import Flask, jsonify
+from dotenv import load_dotenv
+import os
+
+# Load environment variables
+load_dotenv()
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -11,10 +16,31 @@ def create_app():
                 static_folder='../static', 
                 template_folder='../templates')
 
+    # Force production-like behavior to avoid HTML debugger pages
+    app.config.update(
+        ENV='production',
+        DEBUG=False,
+        TESTING=False,
+        TRAP_HTTP_EXCEPTIONS=True
+    )
+
     with app.app_context():
         # Register blueprints
         from . import routes
         app.register_blueprint(routes.bp)
+
+    @app.errorhandler(404)
+    def handle_404(e):
+        return jsonify({"status": "error", "message": "غير موجود"}), 404
+
+    @app.errorhandler(400)
+    def handle_400(e):
+        return jsonify({"status": "error", "message": "طلب غير صالح"}), 400
+
+    @app.errorhandler(Exception)
+    def handle_500(e):
+        logger.exception("Unhandled error: %s", e)
+        return jsonify({"status": "error", "message": "حدث خطأ داخلي"}), 500
 
     logger.info("Flask app created and configured.")
     return app

@@ -244,7 +244,7 @@ body.mood-social_issues {
     display: flex;
     flex-direction: column;
     position: relative;
-    background-color: var(--bg-color);
+    background-color: transparent; /* Was var(--bg-color), changed to transparent to show body mood */
 }
 
 .mobile-header {
@@ -358,6 +358,43 @@ body.mood-social_issues {
     margin-top: 4px;
     margin-left: 5px;
     margin-right: 5px;
+}
+
+.message .rating-container {
+    margin-top: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.8rem;
+    direction: rtl;
+}
+
+.message .rating-label {
+    opacity: 0.75;
+}
+
+.message .rating-stars {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    cursor: pointer;
+}
+
+.message .rating-stars i {
+    color: #ffca28;
+    font-size: 0.9rem;
+    transition: transform 0.1s ease, opacity 0.1s ease;
+    opacity: 0.6;
+}
+
+.message .rating-stars i.active {
+    opacity: 1;
+    transform: scale(1.1);
+}
+
+.message .rating-thanks {
+    font-size: 0.75rem;
+    opacity: 0.8;
 }
 
 /* Chat Buttons */
@@ -912,6 +949,7 @@ canvas {
 .volume-slider {
     flex: 1;
     -webkit-appearance: none;
+    appearance: none;
     height: 8px;
     border-radius: 5px;
     background: #dfe6e9;

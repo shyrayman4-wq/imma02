@@ -25,6 +25,10 @@
                     <i class="fas fa-spa"></i>
                     <span>تمارين</span>
                 </a>
+                <a href="#" class="nav-item" data-target="game-section">
+                    <i class="fas fa-gamepad"></i>
+                    <span>لعبة الفرقعة</span>
+                </a>
                 <a href="#" class="nav-item" data-target="hope-jar-section">
                     <i class="fas fa-jar"></i>
                     <span>جرة الأمل</span>
@@ -52,6 +56,12 @@
                     <span id="username-display">زائر</span>
                     <small id="streak-display">0 يوم تتابع</small>
                 </div>
+            </div>
+            <div class="ai-status" style="margin-top: 10px; padding: 10px; font-size: 0.85em; color: var(--text-secondary); text-align: center; background: rgba(0,0,0,0.03); border-radius: 8px;">
+                <i class="fas fa-brain" style="color: var(--primary-color);"></i>
+                <span>الذكاء المحلي: <strong>نشط</strong></span>
+                <br>
+                <small style="font-size: 0.75em; opacity: 0.8;">يعمل بدون إنترنت</small>
             </div>
         </aside>
 
@@ -124,6 +134,23 @@
                         <h3>رسالة العنقاء</h3>
                         <p id="phoenix-text"></p>
                         <button id="reset-burner" class="btn-secondary">كتابة هم جديد</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Game Section -->
+            <section id="game-section" class="content-section">
+                <div class="section-header">
+                    <h2>فرقعة القلق</h2>
+                    <p>فرقع فقاعات التوتر واستبدلها بمشاعر إيجابية.</p>
+                </div>
+                <div class="game-container">
+                    <div class="game-header">
+                        <div class="score-board">نقاط الراحة: <span id="score">0</span></div>
+                        <button class="btn-primary" onclick="startGame()">ابدأ اللعب</button>
+                    </div>
+                    <div class="canvas-wrapper">
+                        <canvas id="gameCanvas"></canvas>
                     </div>
                 </div>
             </section>
@@ -254,6 +281,6 @@
         </div>
     </div>
 
-    <script src="{{ url_for('static', filename='script.js') }}"></script>
+    <script src="{{ url_for('static', filename='script.js') }}?v=4"></script>
 </body>
 </html>

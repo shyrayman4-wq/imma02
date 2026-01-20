@@ -328,12 +328,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, 4000);
     }
 
-    function showModal(content) {
-        const m = document.getElementById('modal');
-        const b = document.getElementById('modal-body');
-        b.innerHTML = content;
-        m.style.display = 'flex';
-    }
+    // showModal is defined once at the end; use that single implementation
 
     // Mobile Sidebar
     menuToggle.addEventListener('click', toggleSidebar);
@@ -345,9 +340,30 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // Chat
-    sendButton.addEventListener('click', () => sendMessage());
+    sendButton.addEventListener('click', () => {
+        // Initialize Audio Context on user gesture
+        try {
+            if (typeof soundEngine !== 'undefined') {
+                if (!soundEngine.ctx) soundEngine.init();
+                if (soundEngine.ctx && soundEngine.ctx.state === 'suspended') soundEngine.ctx.resume();
+            }
+        } catch (e) {
+            console.error("Audio init failed:", e);
+        }
+        sendMessage();
+    });
     userInput.addEventListener('keypress', (e) => {
-        if (e.key === 'Enter') sendMessage();
+        if (e.key === 'Enter') {
+             try {
+                if (typeof soundEngine !== 'undefined') {
+                    if (!soundEngine.ctx) soundEngine.init();
+                    if (soundEngine.ctx && soundEngine.ctx.state === 'suspended') soundEngine.ctx.resume();
+                }
+             } catch (e) {
+                console.error("Audio init failed:", e);
+             }
+             sendMessage();
+        }
     });
 
     // Modal
@@ -484,7 +500,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     b.text = relief[Math.floor(Math.random() * relief.length)];
                     score++;
                     if(scoreDisplay) scoreDisplay.innerText = score;
-                    // Optional: Play sound here
+                    if (typeof soundEngine !== 'undefined') soundEngine.playPop();
                 }
             }
         });
@@ -539,7 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }
     }
 
-    function addMessage(message, sender) {
+    function addMessage(message, sender, meta) {
         const messageDiv = document.createElement('div');
         messageDiv.classList.add('message', `${sender}-message`);
         
@@ -554,6 +570,70 @@ document.addEventListener('DOMContentLoaded', () => {
         
         messageDiv.appendChild(contentDiv);
         messageDiv.appendChild(timeSpan);
+
+        if (sender === 'bot' && meta && meta.interactionId) {
+            const ratingContainer = document.createElement('div');
+            ratingContainer.classList.add('rating-container');
+
+            const labelSpan = document.createElement('span');
+            labelSpan.classList.add('rating-label');
+            labelSpan.innerText = 'قيّم هذا الرد:';
+
+            const starsWrapper = document.createElement('div');
+            starsWrapper.classList.add('rating-stars');
+            starsWrapper.dataset.interactionId = meta.interactionId;
+
+            for (let i = 1; i <= 5; i++) {
+                const star = document.createElement('i');
+                star.className = 'far fa-star';
+                star.dataset.value = String(i);
+                starsWrapper.appendChild(star);
+            }
+
+            ratingContainer.appendChild(labelSpan);
+            ratingContainer.appendChild(starsWrapper);
+            messageDiv.appendChild(ratingContainer);
+
+            starsWrapper.addEventListener('click', async (event) => {
+                const target = event.target;
+                if (!target || !target.dataset || !target.dataset.value) return;
+
+                const value = parseInt(target.dataset.value, 10);
+                starsWrapper.querySelectorAll('i').forEach((starEl) => {
+                    const starValue = parseInt(starEl.dataset.value, 10);
+                    if (starValue <= value) {
+                        starEl.classList.add('active');
+                        starEl.classList.remove('far');
+                        starEl.classList.add('fas');
+                    } else {
+                        starEl.classList.remove('active');
+                        starEl.classList.remove('fas');
+                        starEl.classList.add('far');
+                    }
+                });
+
+                try {
+                    await fetch('/rate_interaction', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            interaction_id: meta.interactionId,
+                            rating: value,
+                            user_id: userId
+                        })
+                    });
+
+                    ratingContainer.innerHTML = '';
+                    const thanksSpan = document.createElement('span');
+                    thanksSpan.classList.add('rating-thanks');
+                    thanksSpan.innerText = value >= 4 ? 'شكراً لتقييمك! يسعدني أن أكون مفيدة لك.' : 'شكراً لمشاركتك رأيك، سأسعى لدعمك بشكل أفضل.';
+                    ratingContainer.appendChild(thanksSpan);
+                } catch (e) {
+                    console.error('Failed to send rating', e);
+                    showModal('حدث خطأ في حفظ التقييم. حاول مرة أخرى لاحقاً.');
+                }
+            });
+        }
         
         chatBox.appendChild(messageDiv);
         chatBox.scrollTop = chatBox.scrollHeight;
@@ -585,7 +665,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 this.ctx = new AudioContext();
                 this.masterGain = this.ctx.createGain();
                 this.masterGain.connect(this.ctx.destination);
-                this.masterGain.gain.value = 0.3; // General Volume
+                this.masterGain.gain.value = 0.8; // Increased Volume
                 this.isPlaying = true; // Auto-enable on init
             }
         }
@@ -633,27 +713,30 @@ document.addEventListener('DOMContentLoaded', () => {
             this.stopAll();
             this.currentMood = mood;
 
-            if (['قلق', 'متوتر', 'خائف', 'anxious'].some(s => mood.includes(s))) {
-                // Calm Ocean Drone
-                this.createDrone(150, 'sine', 0.1);
-                this.createDrone(152, 'sine', 0.1); // Binaural beat 2Hz
-                this.createNoise('lowpass', 400, 0.15); // Ocean swoosh
+            // Natural Sounds Logic (Rain, Ocean, Wind) - No High Pitch Beeps
+            
+            if (['قلق', 'متوتر', 'خائف', 'anxious', 'work_stress', 'social_issues'].some(s => mood.includes(s))) {
+                // Calm Rain (Pink Noise + Lowpass)
+                this.createNoise('pink', 'lowpass', 800, 0.15); 
+                // Deep Grounding Drone (Very low freq, barely audible but felt)
+                this.createDrone(55, 'sine', 0.05);
             } 
-            else if (['حزين', 'مكتئب', 'وحدة', 'sad'].some(s => mood.includes(s))) {
-                // Warm Comfort (Fire crackle approximation + low hum)
-                this.createDrone(100, 'triangle', 0.05);
-                this.createNoise('lowpass', 800, 0.1); 
+            else if (['حزين', 'مكتئب', 'وحدة', 'sad', 'divorce'].some(s => mood.includes(s))) {
+                // Soft Wind / Ocean Distant (Brown Noise + Lowpass)
+                this.createNoise('brown', 'lowpass', 400, 0.12); 
+                // Warm Low Drone
+                this.createDrone(110, 'sine', 0.03);
             }
             else if (['غاضب', 'عصبي', 'angry'].some(s => mood.includes(s))) {
-                // Grounding Earth (Deep low freqs)
-                this.createDrone(60, 'sawtooth', 0.03); // Deep rumble
-                this.createDrone(120, 'sine', 0.1);
-                this.createNoise('lowpass', 200, 0.2); // Wind
+                // Deep Underwater (Muffled Brown Noise)
+                this.createNoise('brown', 'lowpass', 250, 0.2); 
+                this.createDrone(40, 'sine', 0.08); 
             }
             else {
-                // Neutral/Happy (Uplifting)
-                this.createDrone(300, 'sine', 0.05);
-                this.createDrone(450, 'sine', 0.05); // Major 5th
+                // Neutral/Happy (Light Breeze/Stream)
+                this.createNoise('pink', 'lowpass', 1200, 0.05);
+                // Soft Ambient
+                this.createDrone(220, 'sine', 0.02);
             }
         }
 
@@ -662,8 +745,10 @@ document.addEventListener('DOMContentLoaded', () => {
             const gain = this.ctx.createGain();
             osc.type = type;
             osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+            
+            // Soft Attack/Release to avoid clicking
             gain.gain.setValueAtTime(0, this.ctx.currentTime);
-            gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 2); // Fade in
+            gain.gain.linearRampToValueAtTime(vol, this.ctx.currentTime + 2); 
             
             osc.connect(gain);
             gain.connect(this.masterGain);
@@ -671,18 +756,36 @@ document.addEventListener('DOMContentLoaded', () => {
             this.oscillators.push(osc);
         }
 
-        createNoise(filterType, filterFreq, vol) {
+        createNoise(noiseType, filterType, filterFreq, vol) {
             const bufferSize = 2 * this.ctx.sampleRate;
             const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
             const data = buffer.getChannelData(0);
             
-            // Brown noise generation
-            let lastOut = 0;
-            for (let i = 0; i < bufferSize; i++) {
-                const white = Math.random() * 2 - 1;
-                data[i] = (lastOut + (0.02 * white)) / 1.02;
-                lastOut = data[i];
-                data[i] *= 3.5; 
+            if (noiseType === 'pink') {
+                // Pink Noise Generation (1/f) - Good for Rain/Wind
+                let b0, b1, b2, b3, b4, b5, b6;
+                b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0.0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    b0 = 0.99886 * b0 + white * 0.0555179;
+                    b1 = 0.99332 * b1 + white * 0.0750759;
+                    b2 = 0.96900 * b2 + white * 0.1538520;
+                    b3 = 0.86650 * b3 + white * 0.3104856;
+                    b4 = 0.55000 * b4 + white * 0.5329522;
+                    b5 = -0.7616 * b5 - white * 0.0168980;
+                    data[i] = b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362;
+                    data[i] *= 0.11; // Normalize
+                    b6 = white * 0.115926;
+                }
+            } else {
+                // Brown Noise Generation (1/f^2) - Good for Ocean/Thunder
+                let lastOut = 0;
+                for (let i = 0; i < bufferSize; i++) {
+                    const white = Math.random() * 2 - 1;
+                    data[i] = (lastOut + (0.02 * white)) / 1.02;
+                    lastOut = data[i];
+                    data[i] *= 3.5; 
+                }
             }
 
             const noise = this.ctx.createBufferSource();
@@ -701,6 +804,23 @@ document.addEventListener('DOMContentLoaded', () => {
             gain.connect(this.masterGain);
             noise.start();
             this.noiseNode = noise;
+        }
+
+        playPop() {
+            if (!this.ctx) return;
+            const osc = this.ctx.createOscillator();
+            const gain = this.ctx.createGain();
+            osc.frequency.setValueAtTime(400 + Math.random() * 200, this.ctx.currentTime);
+            osc.type = 'sine';
+            
+            gain.gain.setValueAtTime(0.1, this.ctx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+            
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+            
+            osc.start();
+            osc.stop(this.ctx.currentTime + 0.15);
         }
     }
 
@@ -771,9 +891,14 @@ document.addEventListener('DOMContentLoaded', () => {
         // Apply Class for specific CSS overrides (fonts, borders, etc.)
         document.body.classList.add(`mood-${chosenMood}`);
 
-        // DIRECTLY set background to ensure it changes (Overrides any CSS specificity issues)
-        document.body.style.background = gradients[chosenMood];
-        document.body.style.backgroundSize = "400% 400%"; // Ensure animation keeps working
+        // Direct style injection to bypass CSS specificity
+        if (gradients[chosenMood]) {
+            document.body.style.background = gradients[chosenMood];
+            document.body.style.backgroundSize = "400% 400%";
+        } else {
+            console.warn("Mood gradient not found for:", chosenMood);
+            document.body.style.background = gradients['neutral'];
+        }
         
         // Also tint the chat interface itself
         const chatWrapper = document.querySelector('.chat-wrapper');
@@ -803,7 +928,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!text) return;
 
         addMessage(text, 'user');
-        chatHistory.push(text);
+        chatHistory.push({ role: 'user', content: text });
         userInput.value = '';
 
         // Add loading indicator
@@ -827,13 +952,20 @@ document.addEventListener('DOMContentLoaded', () => {
                 })
             });
             
-            const data = await response.json();
+            const ct = response.headers.get('content-type') || '';
+            let data;
+            if (ct.includes('application/json')) {
+                data = await response.json();
+            } else {
+                const tx = await response.text();
+                throw new Error('Non-JSON response: ' + tx.slice(0, 200));
+            }
             
             // Remove loading
             document.getElementById(loadingId).remove();
             
-            addMessage(data.response, 'bot');
-            chatHistory.push(data.response);
+            addMessage(data.response, 'bot', { interactionId: data.interaction_id });
+            chatHistory.push({ role: 'model', content: data.response });
             
             // Update current topic if changed
             if (data.active_topic) {
@@ -890,7 +1022,8 @@ document.addEventListener('DOMContentLoaded', () => {
                     headers: {'Content-Type': 'application/json'},
                     body: JSON.stringify({ worry: worry, user_id: userId })
                 });
-                const data = await res.json();
+                const ct2 = res.headers.get('content-type') || '';
+                const data = ct2.includes('application/json') ? await res.json() : { insight: null };
                 
                 // Wait for animation (3 seconds)
                 setTimeout(() => {

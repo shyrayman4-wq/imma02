@@ -2,6 +2,7 @@ import os
 import json
 import logging
 import datetime
+import uuid
 
 logger = logging.getLogger(__name__)
 
@@ -50,9 +51,10 @@ def load_users():
 def save_users(users):
     save_json_file(USERS_PATH, users)
 
-def save_interaction(user_input, response_text, sentiment_label):
-    """Saves an interaction to the log file."""
+def save_interaction(user_input, response_text, sentiment_label=None):
+    """Saves an interaction to the log file and returns the created entry."""
     entry = {
+        'id': str(uuid.uuid4()),
         'timestamp': datetime.datetime.utcnow().isoformat() + 'Z',
         'input': user_input,
         'result': response_text,
@@ -61,6 +63,29 @@ def save_interaction(user_input, response_text, sentiment_label):
     log_data = load_json_file(INTERACTION_LOG_PATH, [])
     log_data.append(entry)
     save_json_file(INTERACTION_LOG_PATH, log_data)
+    return entry
+
+
+def rate_interaction(interaction_id, rating, user_id=None):
+    """Attach a star rating to a previously saved interaction."""
+    log_data = load_json_file(INTERACTION_LOG_PATH, [])
+    updated = False
+
+    for entry in reversed(log_data):
+        if entry.get('id') == interaction_id:
+            entry['rating'] = rating
+            if user_id:
+                entry['user_id'] = user_id
+            entry['rated_at'] = datetime.datetime.utcnow().isoformat() + 'Z'
+            updated = True
+            break
+
+    if not updated:
+        logger.warning('Interaction to rate not found: %s', interaction_id)
+        return False
+
+    save_json_file(INTERACTION_LOG_PATH, log_data)
+    return True
 
 def track_progress(record):
     """Saves a progress record."""

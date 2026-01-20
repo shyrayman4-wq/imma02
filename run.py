@@ -3,4 +3,7 @@ from app import create_app
 app = create_app()
 
 if __name__ == "__main__":
-    app.run(host='0.0.0.0', port=5000, debug=True)
+
+
+    # Disable reloader to prevent process management issues in this environment
+    app.run(host='0.0.0.0', port=5000, debug=False, use_reloader=False)
